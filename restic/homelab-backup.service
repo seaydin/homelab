@@ -1,15 +1,24 @@
+# Runs the nightly backup once. Started by homelab-backup.timer, not at boot.
+# Install: sudo install -m 644 homelab-backup.service /etc/systemd/system/
+
 [Unit]
 Description=Homelab nightly backup (DB dumps + restic)
 Wants=docker.service
 After=docker.service
-RequiresMountsFor=/mnt/backup_ssd
+# Try to mount the backup disk first (e.g. after a USB reconnect), but do not
+# block on it: if it is still missing, the script fails loudly and OnFailure
+# sends the alert.
+Wants=mnt-backup_ssd.mount
+After=mnt-backup_ssd.mount
+# Send a Telegram alert whenever this unit ends up in the "failed" state.
+OnFailure=homelab-notify@%n.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/homelab-backup
+# Creates /var/cache/restic (owned by root) for the restic cache.
+CacheDirectory=restic
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7
 TimeoutStartSec=4h
-# Creates /var/cache/restic (owned by root) for the restic cache.
-CacheDirectory=restic
