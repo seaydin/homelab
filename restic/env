@@ -2,3 +2,4 @@
 # No secrets here: only WHERE the repository and the password file are.
 RESTIC_REPOSITORY=/mnt/backup_ssd/restic
 RESTIC_PASSWORD_FILE=/root/restic-password
+RESTIC_CACHE_DIR=/var/cache/restic

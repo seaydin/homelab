@@ -28,7 +28,7 @@ error() { log "ERROR: $*"; ERRORS=$((ERRORS + 1)); }
 # --- Load config -------------------------------------------------------------
 # shellcheck source=/dev/null
 source "$ENV_FILE"
-export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE
+export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE RESTIC_CACHE_DIR
 
 # --- 1. Is the backup disk mounted? -----------------------------------------
 if ! mountpoint -q "$BACKUP_MOUNT"; then
