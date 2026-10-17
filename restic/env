@@ -1,0 +1,4 @@
+# restic settings — installed as /etc/restic/env (mode 600)
+# No secrets here: only WHERE the repository and the password file are.
+RESTIC_REPOSITORY=/mnt/backup_ssd/restic
+RESTIC_PASSWORD_FILE=/root/restic-password

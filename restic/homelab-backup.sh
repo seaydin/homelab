@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# backup.sh - nightly backup for the home server
+#
+#   1. Make sure the backup disk is mounted
+#   2. Take consistent database dumps (services keep running)
+#   3. Back up /home/seaydin, /var/backups/db and /etc with restic
+#   4. Prune old snapshots according to the retention policy
+#   5. Verify the repository on Sundays, and part of the data on the 1st
+#
+# Install : sudo install -m 700 backup.sh /usr/local/sbin/homelab-backup
+# Config  : /etc/restic/env (repository path, password file path)
+# Manual  : sudo homelab-backup
+
+set -Eeuo pipefail   # stop on errors, forbid unset variables, catch failures inside pipes
+umask 077            # files created by this script are readable by root only
+
+ENV_FILE=/etc/restic/env
+EXCLUDE_FILE=/etc/restic/excludes.txt
+DUMP_DIR=/var/backups/db
+BACKUP_MOUNT=/mnt/backup_ssd
+BACKUP_PATHS=(/home/seaydin "$DUMP_DIR" /etc)
+
+ERRORS=0
+
+log()   { echo "[$(date '+%F %T')] $*"; }
+error() { log "ERROR: $*"; ERRORS=$((ERRORS + 1)); }
+
+# --- Load config -------------------------------------------------------------
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE
+
+# --- 1. Is the backup disk mounted? -----------------------------------------
+if ! mountpoint -q "$BACKUP_MOUNT"; then
+  log "ERROR: $BACKUP_MOUNT is not mounted, no backup taken"
+  exit 1
+fi
+
+# --- 2. Database dumps ------------------------------------------------------
+# dump <name> <command...>
+# Writes to a .tmp file first and only replaces the real file on success,
+# so a failed dump never overwrites the last good one.
+dump() {
+  local name=$1; shift
+  local target="$DUMP_DIR/$name.sql.gz"
+  log "dump: $name"
+  if "$@" > "$target.tmp"; then
+    mv "$target.tmp" "$target"
+  else
+    rm -f "$target.tmp"
+    return 1
+  fi
+}
+
+mkdir -p "$DUMP_DIR"
+
+dump nextcloud docker exec nextcloud_db pg_dump -U nextcloud nextcloud \
+  || error "nextcloud dump failed"
+
+dump immich docker exec immich_postgres pg_dumpall --clean --if-exists -U postgres \
+  || error "immich dump failed"
+
+# The password comes from the container's own environment: thanks to the
+# single quotes, $MYSQL_ROOT_PASSWORD is expanded inside the container, not here.
+# shellcheck disable=SC2016
+dump ghost docker exec ghost_db sh -c \
+  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump --single-transaction --no-tablespaces -uroot ghost' \
+  || error "ghost dump failed"
+
+# --- 3. restic backup -------------------------------------------------------
+log "restic backup starting"
+if restic backup "${BACKUP_PATHS[@]}" \
+	--host srv01 \
+     --exclude-file "$EXCLUDE_FILE" \
+     --exclude-caches \
+     --tag nightly \
+     --quiet; then
+  log "restic backup done"
+else
+  rc=$?
+  if [ "$rc" -eq 3 ]; then
+    # 3 = snapshot was created, but some files could not be read
+    error "restic backup: some files could not be read (exit 3)"
+  else
+    log "ERROR: restic backup failed (exit $rc)"
+    exit 1
+  fi
+fi
+
+# --- 4. Retention -----------------------------------------------------------
+log "pruning old snapshots"
+restic forget --group-by host \
+  --keep-daily 7 --keep-weekly 4 --keep-monthly 6 \
+  --prune --quiet \
+  || error "restic forget/prune failed"
+
+# On the 1st only the monthly check runs, even on a Sunday:
+# a data check also performs the full structure check so there is no need.
+# --- 5. Verification --------------------------------------------------------
+if [ "$(date +%d)" = "01" ]; then
+  log "monthly check: reading 5% of the data"
+  restic check --read-data-subset=5% || error "restic check (data) failed"
+elif [ "$(date +%u)" = "7" ]; then
+  log "weekly check: repository structure"
+  restic check || error "restic check failed"
+fi
+
+# --- Result -----------------------------------------------------------------
+if [ "$ERRORS" -gt 0 ]; then
+  log "FINISHED with $ERRORS error(s)"
+  exit 1
+fi
+log "FINISHED successfully"

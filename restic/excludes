@@ -1,0 +1,3 @@
+# Paths restic skips — installed as /etc/restic/excludes.txt
+# Caches can be rebuilt, no need to back them up
+/home/seaydin/.cache

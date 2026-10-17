@@ -1,0 +1,6 @@
+# Never commit secrets. Encrypted files (SOPS) will be added explicitly later.
+.env
+*.env
+*.key
+*.pem
+secrets/
