@@ -21,6 +21,7 @@ DUMP_DIR=/var/backups/db
 BACKUP_MOUNT=/mnt/backup_ssd
 BACKUP_PATHS=(/home/seaydin "$DUMP_DIR" /etc)
 
+MAX_USAGE_PERCENT=80
 ERRORS=0
 
 log()   { echo "[$(date '+%F %T')] $*"; }
@@ -106,10 +107,9 @@ elif [ "$(date +%u)" = "7" ]; then
   restic check || error "restic check failed"
 fi
 
-MAX_USAGE_PERCENT=80
+#---6. Disk Usage Warning -–-------------------------------------------------
 USAGE_PERCENT=$(df --output=pcent /mnt/backup_ssd | tail -n 1 | tr -d ' %')
 
-#---6. Disk Usage Warning -–-------------------------------------------------
 if [ "$USAGE_PERCENT" -gt "$MAX_USAGE_PERCENT" ];then
 	error "disk usage of $BACKUP_MOUNT is $USAGE_PERCENT%, more than max allowed $MAX_USAGE_PERCENT%"
 fi
