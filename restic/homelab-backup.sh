@@ -14,6 +14,7 @@
 set -Eeuo pipefail   # stop on errors, forbid unset variables, catch failures inside pipes
 umask 077            # files created by this script are readable by root only
 
+HOSTNAME=$(hostname)
 ENV_FILE=/etc/restic/env
 EXCLUDE_FILE=/etc/restic/excludes.txt
 DUMP_DIR=/var/backups/db
@@ -42,7 +43,7 @@ fi
 # so a failed dump never overwrites the last good one.
 dump() {
   local name=$1; shift
-  local target="$DUMP_DIR/$name.sql.gz"
+  local target="$DUMP_DIR/$name.sql"
   log "dump: $name"
   if "$@" > "$target.tmp"; then
     mv "$target.tmp" "$target"
@@ -104,6 +105,15 @@ elif [ "$(date +%u)" = "7" ]; then
   log "weekly check: repository structure"
   restic check || error "restic check failed"
 fi
+
+MAX_USAGE_PERCENT=80
+USAGE_PERCENT=$(df --output=pcent /mnt/backup_ssd | tail -n 1 | tr -d ' %')
+
+#---6. Disk Usage Warning -–-------------------------------------------------
+if [ "$USAGE_PERCENT" -gt "$MAX_USAGE_PERCENT" ];then
+	error "disk usage of $BACKUP_MOUNT is $USAGE_PERCENT%, more than max allowed $MAX_USAGE_PERCENT%"
+fi
+
 
 # --- Result -----------------------------------------------------------------
 if [ "$ERRORS" -gt 0 ]; then
