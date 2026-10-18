@@ -6,20 +6,21 @@
 #   3. Back up /home/seaydin, /var/backups/db and /etc with restic
 #   4. Prune old snapshots according to the retention policy
 #   5. Verify the repository on Sundays, and part of the data on the 1st
-#
-# Install : sudo install -m 700 backup.sh /usr/local/sbin/homelab-backup
+#   6. On Sundays, restore the dumps and compare them with the originals
+#   7. Fail if the backup disk is more than 80% full
+# Install : sudo ./install.sh (from the repository root)
 # Config  : /etc/restic/env (repository path, password file path)
 # Manual  : sudo homelab-backup
 
 set -Eeuo pipefail   # stop on errors, forbid unset variables, catch failures inside pipes
 umask 077            # files created by this script are readable by root only
 
-HOSTNAME=$(hostname)
 ENV_FILE=/etc/restic/env
 EXCLUDE_FILE=/etc/restic/excludes.txt
 DUMP_DIR=/var/backups/db
 BACKUP_MOUNT=/mnt/backup_ssd
 BACKUP_PATHS=(/home/seaydin "$DUMP_DIR" /etc)
+RESTORE_DIR=/tmp/homelab-restore-test
 
 MAX_USAGE_PERCENT=80
 ERRORS=0
@@ -96,9 +97,9 @@ restic forget --group-by host \
   --prune --quiet \
   || error "restic forget/prune failed"
 
-# On the 1st only the monthly check runs, even on a Sunday:
-# a data check also performs the full structure check so there is no need.
 # --- 5. Verification --------------------------------------------------------
+# On the 1st only the monthly check runs, even on a Sunday:
+# a data check also performs the full structure check.
 if [ "$(date +%d)" = "01" ]; then
   log "monthly check: reading 5% of the data"
   restic check --read-data-subset=5% || error "restic check (data) failed"
@@ -107,13 +108,27 @@ elif [ "$(date +%u)" = "7" ]; then
   restic check || error "restic check failed"
 fi
 
-#---6. Disk Usage Warning -–-------------------------------------------------
-USAGE_PERCENT=$(df --output=pcent /mnt/backup_ssd | tail -n 1 | tr -d ' %')
-
-if [ "$USAGE_PERCENT" -gt "$MAX_USAGE_PERCENT" ];then
-	error "disk usage of $BACKUP_MOUNT is $USAGE_PERCENT%, more than max allowed $MAX_USAGE_PERCENT%"
+# --- 6. Restore test (Sundays) ----------------------------------------------
+# Restore the dumps from the snapshot just taken and compare them with the
+# originals. Only this script writes the dumps, so they must be identical.
+if [ "$(date +%u)" = "7" ]; then
+  log "restore test: dumps"
+  rm -rf "$RESTORE_DIR"
+  if restic restore latest --host srv01 --target "$RESTORE_DIR" --include "$DUMP_DIR" --quiet; then
+    for f in "$DUMP_DIR"/*.sql; do
+      diff -q "$f" "$RESTORE_DIR$f" || error "restore test: $f differs from the backup"
+    done
+  else
+    error "restore test: restic restore failed"
+  fi
+  rm -rf "$RESTORE_DIR"
 fi
 
+# --- 7. Disk usage warning --------------------------------------------------
+USAGE_PERCENT=$(df --output=pcent "$BACKUP_MOUNT" | tail -n 1 | tr -d ' %')
+if [ "$USAGE_PERCENT" -gt "$MAX_USAGE_PERCENT" ]; then
+  error "disk usage of $BACKUP_MOUNT is $USAGE_PERCENT%, more than max allowed $MAX_USAGE_PERCENT%"
+fi
 
 # --- Result -----------------------------------------------------------------
 if [ "$ERRORS" -gt 0 ]; then
