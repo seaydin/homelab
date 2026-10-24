@@ -1,6 +1,6 @@
 # Template unit: homelab-notify@<unit>.service sends a Telegram alert about <unit>.
 # Other units use it with:  OnFailure=homelab-notify@%n.service
-# Install: sudo install -m 644 homelab-notify@.service /etc/systemd/system/
+# Install : sudo ./install.sh (from the repository root)
 
 [Unit]
 Description=Telegram alert for %i

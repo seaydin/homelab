@@ -1,0 +1,58 @@
+- name: Configure srv01
+  hosts: srv01
+  become: true
+
+  tasks:
+    - name: Install the backup script
+      ansible.builtin.copy:
+        src: ../restic/homelab-backup.sh
+        dest: /usr/local/sbin/homelab-backup
+        mode: "0700"
+        owner: root
+        group: root
+    - name: Install env values
+      ansible.builtin.copy:
+        src: ../restic/env
+        dest: /etc/restic/env
+        mode: "0600"
+        owner: root
+        group: root
+    - name: Install the excludes
+      ansible.builtin.copy:
+        src: ../restic/excludes
+        dest: /etc/restic/excludes.txt
+        mode: "0600"
+        owner: root
+        group: root
+    - name: Install backup systemd service
+      ansible.builtin.copy:
+        src: ../restic/homelab-backup.timer
+        dest: /etc/systemd/system/homelab-backup.timer
+        mode: "0644"
+        owner: root
+        group: root
+    - name: Install backup systemd timer
+      ansible.builtin.copy:
+        src: ../restic/homelab-backup.timer
+        dest: /etc/systemd/system/homelab-backup.timer
+        mode: "0644"
+        owner: root
+        group: root
+
+    - name: Install homelab notify script
+      ansible.builtin.copy:
+        src: ../notify/homelab-notify.sh
+        dest: /usr/local/sbin/homelab-notify
+        mode: "0700"
+        owner: root
+        group: root
+    - name: Install homelab notify systemd service
+      ansible.builtin.copy:
+        src: ../notify/homelab-notify@.service
+        dest: /etc/systemd/system/homelab-notify@.service
+        mode: "0644"
+        owner: root
+        group: root
+
+
+

@@ -1,5 +1,5 @@
 # Runs the nightly backup once. Started by homelab-backup.timer, not at boot.
-# Install: sudo install -m 644 homelab-backup.service /etc/systemd/system/
+# Install : sudo ./install.sh (from the repository root)
 
 [Unit]
 Description=Homelab nightly backup (DB dumps + restic)

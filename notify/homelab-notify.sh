@@ -6,7 +6,7 @@
 #   homelab-notify --unit <unit>      failure report with the unit's last log lines
 #                                     (used by homelab-notify@.service via OnFailure=)
 #
-# Install : sudo install -m 700 homelab-notify.sh /usr/local/sbin/homelab-notify
+# Install : sudo ./install.sh (from the repository root)
 # Config  : /etc/homelab/telegram.env (bot token + chat id, mode 600, NOT in git)
 
 set -euo pipefail
