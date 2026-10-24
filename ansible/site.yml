@@ -26,8 +26,8 @@
         group: root
     - name: Install backup systemd service
       ansible.builtin.copy:
-        src: ../restic/homelab-backup.timer
-        dest: /etc/systemd/system/homelab-backup.timer
+        src: ../restic/homelab-backup.service
+        dest: /etc/systemd/system/homelab-backup.service
         mode: "0644"
         owner: root
         group: root
@@ -38,6 +38,7 @@
         mode: "0644"
         owner: root
         group: root
+
 
     - name: Install homelab notify script
       ansible.builtin.copy:
@@ -54,5 +55,8 @@
         owner: root
         group: root
 
-
-
+    - name: Enable a timer unit for homelab backup
+      ansible.builtin.systemd_service:
+        name: homelab-backup.timer
+        state: started
+        enabled: true
