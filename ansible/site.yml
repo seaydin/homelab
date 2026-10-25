@@ -4,6 +4,30 @@
   become: true
 
   tasks:
+    - name: Check if restic password file exists
+      ansible.builtin.stat:
+        path: /root/restic-password
+      register: restic_password
+    - name: Assert that restic password file exists and valid
+      ansible.builtin.assert:
+        that:
+          - restic_password.stat.exists
+          - restic_password.stat.mode == "0600"
+          - restic_password.stat.uid == 0
+        fail_msg: "/root/restic-password is missing or unsafe: it must exist, be owned by root and have mode 0600."
+    - name: Check if telegram password file exists
+      ansible.builtin.stat:
+        path: /etc/homelab/telegram.env
+      register: telegram_password
+    - name: Assert that telegram password file exists and valid
+      ansible.builtin.assert:
+        that:
+          - telegram_password.stat.exists
+          - telegram_password.stat.mode == "0600"
+          - telegram_password.stat.uid == 0
+        fail_msg: "/etc/homelab/telegram.env is missing or unsafe: it must exist, be owned by root and have mode 0600."
+
+
     - name: Install the backup script
       ansible.builtin.copy:
         src: ../restic/homelab-backup.sh
@@ -66,6 +90,6 @@
 
 
   handlers:
-  - name: Reload systemd
-    ansible.builtin.systemd_service:
-      daemon_reload: true
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
