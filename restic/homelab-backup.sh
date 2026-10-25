@@ -8,7 +8,7 @@
 #   5. Verify the repository on Sundays, and part of the data on the 1st
 #   6. On Sundays, restore the dumps and compare them with the originals
 #   7. Fail if the backup disk is more than 80% full
-# Install : sudo ./install.sh (from the repository root)
+# Install : ansible-playbook site.yml -K (from the ansible directory)
 # Config  : /etc/restic/env (repository path, password file path)
 # Manual  : sudo homelab-backup
 

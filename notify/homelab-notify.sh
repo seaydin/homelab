@@ -6,7 +6,7 @@
 #   homelab-notify --unit <unit>      failure report with the unit's last log lines
 #                                     (used by homelab-notify@.service via OnFailure=)
 #
-# Install : sudo ./install.sh (from the repository root)
+# Install : ansible-playbook site.yml -K (from the ansible directory)
 # Config  : /etc/homelab/telegram.env (bot token + chat id, mode 600, NOT in git)
 
 set -euo pipefail

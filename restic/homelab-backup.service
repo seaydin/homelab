@@ -1,5 +1,5 @@
 # Runs the nightly backup once. Started by homelab-backup.timer, not at boot.
-# Install : sudo ./install.sh (from the repository root)
+# Install : ansible-playbook site.yml -K (from the ansible directory)
 
 [Unit]
 Description=Homelab nightly backup (DB dumps + restic)
