@@ -27,6 +27,19 @@
           - telegram_password.stat.uid == 0
         fail_msg: "/etc/homelab/telegram.env is missing or unsafe: it must exist, be owned by root and have mode 0600."
 
+    - name: Install base packages
+      ansible.builtin.apt:
+        name:
+          - restic
+          - smartmontools
+          - shellcheck
+          - gnupg
+          - ansible
+          - rsync
+          - curl
+          - git
+          - tealdeer  # personal choice
+        state: present
 
     - name: Install the backup script
       ansible.builtin.copy:
