@@ -41,6 +41,15 @@
           - tealdeer  # personal choice
         state: present
 
+    - name: Install usb storage configuration
+      ansible.builtin.copy:
+        src: usb-storage-quirks.conf
+        dest: /etc/modprobe.d/usb-storage-quirks.conf
+        mode: "0644"
+        owner: root
+        group: root
+      notify: Update initramfs
+
     - name: Install the backup script
       ansible.builtin.copy:
         src: ../restic/homelab-backup.sh
@@ -106,3 +115,5 @@
     - name: Reload systemd
       ansible.builtin.systemd_service:
         daemon_reload: true
+    - name: Update initramfs
+      ansible.builtin.command: update-initramfs -u
