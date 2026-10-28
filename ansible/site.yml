@@ -50,6 +50,24 @@
         group: root
       notify: Update initramfs
 
+    - name: Mount the backup disk
+      ansible.posix.mount:
+        path: /mnt/backup_ssd
+        src: UUID=efcaeb99-f057-4b0c-9d38-c0c593104085
+        fstype: ext4
+        opts: defaults,nofail,x-systemd.device-timeout=10s
+        dump: 0
+        passno: 2
+        state: mounted
+    - name: Set the hostname
+      ansible.builtin.hostname:
+        name: srv01
+    - name: Map the hostname in /etc/hosts
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.1\.1\s'
+        line: "127.0.1.1 srv01.home.seaydin.com srv01"
+
     - name: Install the backup script
       ansible.builtin.copy:
         src: ../restic/homelab-backup.sh
