@@ -41,6 +41,18 @@
           - tealdeer  # personal choice
         state: present
 
+    - name: Install unattended-upgrades
+      ansible.builtin.apt:
+        name: unattended-upgrades
+        state: present
+    - name: Enable daily automatic updates
+      ansible.builtin.copy:
+        src: 20auto-upgrades
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        mode: "0644"
+        owner: root
+        group: root
+
     - name: Install usb storage configuration
       ansible.builtin.copy:
         src: usb-storage-quirks.conf
