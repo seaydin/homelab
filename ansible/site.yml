@@ -134,6 +134,45 @@
         validate: /usr/sbin/sshd -t -f %s
       notify: Reload SSH
 
+    - name: Install nftables
+      ansible.builtin.apt:
+        name: nftables
+        state: present
+    - name: Install the firewall rules
+      ansible.builtin.copy:
+        src: nftables.conf
+        dest: /etc/nftables.conf
+        mode: "0644"
+        owner: root
+        group: root
+        validate: nft -c -f %s
+      notify: Reload firewall
+    - name: Create the nftables service drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/nftables.service.d
+        state: directory
+        mode: "0755"
+        owner: root
+        group: root
+    - name: Keep Docker's rules when the firewall stops
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/nftables.service.d/homelab.conf
+        content: |
+          # Managed by Ansible
+          # Only remove our own table; the default "flush ruleset" would wipe Docker's rules too.
+          [Service]
+          ExecStop=
+          ExecStop=/usr/sbin/nft delete table inet homelab
+        mode: "0644"
+        owner: root
+        group: root
+      notify: Reload systemd
+    - name: Enable the firewall
+      ansible.builtin.systemd_service:
+        name: nftables
+        state: started
+        enabled: true
+
     - name: Install usb storage configuration
       ansible.builtin.copy:
         src: usb-storage-quirks.conf
@@ -239,4 +278,8 @@
     - name: Reload SSH
       ansible.builtin.systemd_service:
         name: ssh
+        state: reloaded
+    - name: Reload firewall
+      ansible.builtin.systemd_service:
+        name: nftables
         state: reloaded
