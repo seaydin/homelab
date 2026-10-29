@@ -62,7 +62,7 @@
         suites: ["{{ ansible_facts['distribution_release'] }}"]
         components: [stable]
         architectures: [amd64]
-        signed_by: https://download.docker.com/linux/debian/gpg 
+        signed_by: https://download.docker.com/linux/debian/gpg
     - name: Remove the old one-line Docker repository file
       ansible.builtin.file:
         path: /etc/apt/sources.list.d/docker.list
@@ -118,6 +118,21 @@
         name: systemd-timesyncd
         state: started
         enabled: true
+
+    - name: Authorize SSH keys for seaydin
+      ansible.posix.authorized_key:
+        user: seaydin
+        key: "{{ lookup('file', 'seaydin-fedora.pub') }}"
+        exclusive: true
+    - name: Harden the SSH server
+      ansible.builtin.copy:
+        src: sshd-homelab.conf
+        dest: /etc/ssh/sshd_config.d/10-homelab.conf
+        mode: "0644"
+        owner: root
+        group: root
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Reload SSH
 
     - name: Install usb storage configuration
       ansible.builtin.copy:
@@ -221,3 +236,7 @@
       ansible.builtin.systemd_service:
         name: systemd-journald
         state: restarted
+    - name: Reload SSH
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: reloaded
