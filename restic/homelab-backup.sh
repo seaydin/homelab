@@ -34,7 +34,11 @@ source "$ENV_FILE"
 export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE RESTIC_CACHE_DIR
 
 # --- 1. Is the backup disk mounted? -----------------------------------------
-if ! mountpoint -q "$BACKUP_MOUNT"; then
+# With systemd automount, "mountpoint -q" is true even when the disk is missing
+# (the autofs placeholder is mounted there). Listing the directory triggers the
+# real mount; findmnt then checks that the ext4 disk itself is mounted.
+ls "$BACKUP_MOUNT/" > /dev/null 2>&1 || true
+if ! findmnt --types ext4 --mountpoint "$BACKUP_MOUNT" > /dev/null; then
   log "ERROR: $BACKUP_MOUNT is not mounted, no backup taken"
   exit 1
 fi
@@ -92,7 +96,7 @@ fi
 
 # --- 4. Retention -----------------------------------------------------------
 log "pruning old snapshots"
-restic forget --group-by host \
+restic forget --host srv01 --group-by host \
   --keep-daily 7 --keep-weekly 4 --keep-monthly 6 \
   --prune --quiet \
   || error "restic forget/prune failed"

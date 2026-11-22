@@ -182,15 +182,20 @@
         group: root
       notify: Update initramfs
 
-    - name: Mount the backup disk
+    - name: Add the backup disk to fstab (mounted on demand)
       ansible.posix.mount:
         path: /mnt/backup_ssd
         src: UUID=efcaeb99-f057-4b0c-9d38-c0c593104085
         fstype: ext4
-        opts: defaults,nofail,x-systemd.device-timeout=10s
+        opts: defaults,nofail,x-systemd.automount,x-systemd.idle-timeout=15min,x-systemd.device-timeout=10s
         dump: 0
         passno: 2
-        state: mounted
+        state: present
+    - name: Start the backup disk automount
+      ansible.builtin.systemd_service:
+        name: mnt-backup_ssd.automount
+        state: started
+        daemon_reload: true
     - name: Set the hostname
       ansible.builtin.hostname:
         name: srv01
