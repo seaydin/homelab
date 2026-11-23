@@ -1,0 +1,6 @@
+# SOPS encryption rules for this repository.
+# Only files named *.sops.env are encrypted, with the srv01 age key.
+creation_rules:
+  - path_regex: \.sops\.env$
+    age: age1e9rr77csmw37yd08zyr5e6k74fpv64lnw3x2awa5a7qpeyz2ud4sx6hgjd
+
