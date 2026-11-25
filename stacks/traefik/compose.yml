@@ -38,18 +38,6 @@ services:
     networks:
       - edge
 
-  # Temporary test service, removed once Traefik works
-  whoami:
-    image: traefik/whoami:latest
-    container_name: whoami
-    restart: unless-stopped
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.whoami.rule=Host(`whoami.home.seaydin.com`)
-      - traefik.http.routers.whoami.entrypoints=websecure
-    networks:
-      - edge
-
 networks:
   edge:
     external: true
