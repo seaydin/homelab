@@ -4,6 +4,7 @@
   become: true
   vars:
     sops_version: "3.13.3"  # https://github.com/getsops/sops/releases
+    repo_dir: "{{ playbook_dir | dirname }}"
 
   tasks:
     - name: Check if restic password file exists
@@ -42,6 +43,7 @@
           - git
           - tealdeer  # personal choice
           - python3-debian  # needed by deb822_repository
+          - python3-requests  # needed by community.docker
           - age
         state: present
     - name: Install SOPS
@@ -276,6 +278,33 @@
         state: started
         enabled: true
 
+    - name: Create the shared edge network
+      community.docker.docker_network:
+        name: edge
+        state: present
+
+    - name: Create the Traefik certificate directory
+      ansible.builtin.file:
+        path: /home/seaydin/appdata/traefik/letsencrypt
+        state: directory
+        mode: "0700"
+        owner: root
+        group: root
+
+    - name: Write the decrypted Traefik secrets
+      ansible.builtin.copy:
+        content: "{{ lookup('community.sops.sops', repo_dir ~ '/stacks/traefik/secrets.sops.env') }}\n"
+        dest: "{{ repo_dir }}/stacks/traefik/.env"
+        mode: "0600"
+        owner: seaydin
+        group: seaydin
+      no_log: true
+      diff: false
+
+    - name: Start the Traefik stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ repo_dir }}/stacks/traefik"
+        state: present
 
   handlers:
     - name: Reload systemd
