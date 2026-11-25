@@ -305,6 +305,7 @@
       community.docker.docker_compose_v2:
         project_src: "{{ repo_dir }}/stacks/traefik"
         state: present
+        remove_orphans: true
 
   handlers:
     - name: Reload systemd
