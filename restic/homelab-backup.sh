@@ -67,13 +67,6 @@ dump nextcloud docker exec nextcloud_db pg_dump -U nextcloud nextcloud \
 dump immich docker exec immich_postgres pg_dumpall --clean --if-exists -U postgres \
   || error "immich dump failed"
 
-# The password comes from the container's own environment: thanks to the
-# single quotes, $MYSQL_ROOT_PASSWORD is expanded inside the container, not here.
-# shellcheck disable=SC2016
-dump ghost docker exec ghost_db sh -c \
-  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump --single-transaction --no-tablespaces -uroot ghost' \
-  || error "ghost dump failed"
-
 # --- 3. restic backup -------------------------------------------------------
 log "restic backup starting"
 if restic backup "${BACKUP_PATHS[@]}" \
