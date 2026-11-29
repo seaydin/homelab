@@ -1,0 +1,36 @@
+# FreshRSS: RSS reader. Inside: https://freshrss.home.seaydin.com (Traefik).
+# Outside: rss.seaydin.com via the Cloudflare tunnel (ReadYou uses its API).
+# Deployed by Ansible (ansible/site.yml). Data: ~/appdata/freshrss (SQLite).
+name: freshrss
+
+services:
+  freshrss:
+    image: freshrss/freshrss:1.31.0
+    container_name: freshrss
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Istanbul
+      # Refresh feeds at minute 1 and 31 of every hour
+      CRON_MIN: "1,31"
+      # Traefik and cloudflared run on Docker networks; trust their X-Forwarded-For
+      TRUSTED_PROXY: "172.16.0.0/12"
+    volumes:
+      - /home/seaydin/appdata/freshrss/data:/var/www/FreshRSS/data
+      - /home/seaydin/appdata/freshrss/extensions:/var/www/FreshRSS/extensions
+    healthcheck:
+      test: ["CMD", "cli/health.php"]
+      interval: 75s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 11s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.freshrss.rule=Host(`freshrss.home.seaydin.com`)
+      - traefik.http.routers.freshrss.entrypoints=websecure
+    networks:
+      - edge
+
+networks:
+  edge:
+    external: true
