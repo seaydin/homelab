@@ -13,6 +13,9 @@
         secrets: true
       - name: freshrss
         secrets: false
+      - name: syncthing
+        secrets: false
+
   tasks:
     - name: Check if restic password file exists
       ansible.builtin.stat:

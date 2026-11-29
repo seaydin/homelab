@@ -1,0 +1,41 @@
+# Syncthing: keeps the Obsidian vault in sync between Fedora, the phone and srv01.
+# GUI: https://syncthing.home.seaydin.com (Traefik). Sync: 22000 tcp/udp (published).
+# Deployed by Ansible (ansible/site.yml). Data: ~/appdata/syncthing
+name: syncthing
+
+services:
+  syncthing:
+    image: syncthing/syncthing:2.1.7
+    container_name: syncthing
+    # Name shown to the other devices
+    hostname: srv01
+    restart: unless-stopped
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/Istanbul
+    volumes:
+      - /home/seaydin/appdata/syncthing:/var/syncthing
+    ports:
+      # Sync protocol: other devices connect here (TCP and QUIC over UDP)
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      # Local discovery broadcasts
+      - "21027:21027/udp"
+    healthcheck:
+      test: curl -fkLsS -m 2 127.0.0.1:8384/rest/noauth/health | grep -o --color=never OK || exit 1
+      interval: 1m
+      timeout: 10s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.syncthing.rule=Host(`syncthing.home.seaydin.com`)
+      - traefik.http.routers.syncthing.entrypoints=websecure
+      # The container listens on several ports; the GUI is 8384
+      - traefik.http.services.syncthing.loadbalancer.server.port=8384
+    networks:
+      - edge
+
+networks:
+  edge:
+    external: true
