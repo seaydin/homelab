@@ -6,7 +6,13 @@
     sops_version: "3.13.3"  # https://github.com/getsops/sops/releases
     repo_dir: "{{ playbook_dir | dirname }}"
     gitleaks_version: "8.30.1"
-
+    stacks:
+      - name: traefik
+        secrets: true
+      - name: cloudflared
+        secrets: true
+      - name: freshrss
+        secrets: false
   tasks:
     - name: Check if restic password file exists
       ansible.builtin.stat:
@@ -334,43 +340,27 @@
         owner: root
         group: root
 
-    - name: Write the decrypted Traefik secrets
+    - name: Write the decrypted stack secrets
       ansible.builtin.copy:
-        content: "{{ lookup('community.sops.sops', repo_dir ~ '/stacks/traefik/secrets.sops.env') }}\n"
-        dest: "{{ repo_dir }}/stacks/traefik/.env"
+        content: "{{ lookup('community.sops.sops', repo_dir ~ '/stacks/' ~ item.name ~ '/secrets.sops.env') }}\n"
+        dest: "{{ repo_dir }}/stacks/{{ item.name }}/.env"
         mode: "0600"
         owner: seaydin
         group: seaydin
+      loop: "{{ stacks | selectattr('secrets') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
       no_log: true
       diff: false
 
-    - name: Start the Traefik stack
+    - name: Start the stacks
       community.docker.docker_compose_v2:
-        project_src: "{{ repo_dir }}/stacks/traefik"
+        project_src: "{{ repo_dir }}/stacks/{{ item.name }}"
         state: present
         remove_orphans: true
-
-    - name: Write the decrypted cloudflared secrets
-      ansible.builtin.copy:
-        content: "{{ lookup('community.sops.sops', repo_dir ~ '/stacks/cloudflared/secrets.sops.env') }}\n"
-        dest: "{{ repo_dir }}/stacks/cloudflared/.env"
-        mode: "0600"
-        owner: seaydin
-        group: seaydin
-      no_log: true
-      diff: false
-    - name: Start the cloudflared stack
-      community.docker.docker_compose_v2:
-        project_src: "{{ repo_dir }}/stacks/cloudflared"
-        state: present
-        remove_orphans: true
-
-    - name: Start the FreshRSS stack
-      community.docker.docker_compose_v2:
-        project_src: "{{ repo_dir }}/stacks/freshrss"
-        state: present
-        remove_orphans: true
-
+      loop: "{{ stacks }}"
+      loop_control:
+        label: "{{ item.name }}"
   handlers:
     - name: Reload systemd
       ansible.builtin.systemd_service:
