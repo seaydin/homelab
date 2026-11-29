@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Block commits that contain plain-text secrets.
+# Git runs this before every commit (core.hooksPath = .githooks, set by Ansible).
+# Bypass once, only if you are sure: git commit --no-verify
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not found, run the Ansible playbook first" >&2
+  exit 1
+fi
+
+exec gitleaks git --pre-commit --staged --redact --verbose

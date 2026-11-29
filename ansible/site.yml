@@ -5,6 +5,7 @@
   vars:
     sops_version: "3.13.3"  # https://github.com/getsops/sops/releases
     repo_dir: "{{ playbook_dir | dirname }}"
+    gitleaks_version: "8.30.1"
 
   tasks:
     - name: Check if restic password file exists
@@ -54,6 +55,48 @@
         mode: "0755"
         owner: root
         group: root
+
+    - name: Create the gitleaks version directory
+      ansible.builtin.file:
+        path: "/opt/gitleaks-{{ gitleaks_version }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download gitleaks
+      ansible.builtin.get_url:
+        url: "https://github.com/gitleaks/gitleaks/releases/download/v{{ gitleaks_version }}/gitleaks_{{ gitleaks_version }}_linux_x64.tar.gz"
+        dest: "/opt/gitleaks-{{ gitleaks_version }}/gitleaks.tar.gz"
+        checksum: "sha256:https://github.com/gitleaks/gitleaks/releases/download/v{{ gitleaks_version }}/gitleaks_{{ gitleaks_version }}_checksums.txt"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Unpack gitleaks
+      ansible.builtin.unarchive:
+        src: "/opt/gitleaks-{{ gitleaks_version }}/gitleaks.tar.gz"
+        dest: "/opt/gitleaks-{{ gitleaks_version }}"
+        remote_src: true
+        include:
+          - gitleaks
+        creates: "/opt/gitleaks-{{ gitleaks_version }}/gitleaks"
+        owner: root
+        group: root
+
+    - name: Link gitleaks into the PATH
+      ansible.builtin.file:
+        src: "/opt/gitleaks-{{ gitleaks_version }}/gitleaks"
+        dest: /usr/local/bin/gitleaks
+        state: link
+
+    - name: Use the git hooks stored in the repository
+      community.general.git_config:
+        name: core.hooksPath
+        value: .githooks
+        scope: local
+        repo: "{{ repo_dir }}"
+      become_user: seaydin
 
     - name: Install unattended-upgrades
       ansible.builtin.apt:
