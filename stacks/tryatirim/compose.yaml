@@ -1,0 +1,44 @@
+# tryatirim: my own API (FastAPI) + its Redis cache.
+# Inside:  https://tryatirim.home.seaydin.com (Traefik).
+# Outside: tryatirimapi.seaydin.com via the Cloudflare tunnel.
+# The image is built on this server from ~/projects/tryatirim-api (private repo).
+# Deployed by Ansible (ansible/site.yml). Secrets: secrets.sops.env -> .env
+name: tryatirim
+
+services:
+  tryatirim-backend:
+    build: /home/seaydin/projects/tryatirim-api
+    image: tryatirim-api:local
+    container_name: tryatirim-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      REDIS_HOST: tryatirim-redis
+      REDIS_PORT: "6379"
+    volumes:
+      # Announcements are edited on the host, not baked into the image
+      - /home/seaydin/projects/tryatirim-api/content:/app/content:ro
+    depends_on:
+      tryatirim-redis:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.tryatirim.rule=Host(`tryatirim.home.seaydin.com`)
+      - traefik.http.routers.tryatirim.entrypoints=websecure
+    networks:
+      - default
+      - edge
+
+  tryatirim-redis:
+    image: redis:8.12.0-alpine
+    container_name: tryatirim-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+networks:
+  edge:
+    external: true

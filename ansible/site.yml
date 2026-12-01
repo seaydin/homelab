@@ -19,6 +19,8 @@
         secrets: true
       - name: immich
         secrets: true
+      - name: tryatirim
+        secrets: true
 
   tasks:
     - name: Check if restic password file exists
