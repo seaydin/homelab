@@ -1,0 +1,84 @@
+# Nextcloud: files, calendar and tasks.
+# Inside:  https://nextcloud.home.seaydin.com (Traefik).
+# Outside: nextcloud.seaydin.com via the Cloudflare tunnel (Tasks.org, Fossify Calendar...).
+# Deployed by Ansible (ansible/site.yml). Secrets: secrets.sops.env -> .env
+# Data: ~/appdata/nextcloud/{html,data,db,redis}.
+# Container names are fixed: config.php and the backup script use them.
+name: nextcloud
+
+services:
+  nextcloud_db:
+    image: postgres:15.20-alpine
+    container_name: nextcloud_db
+    restart: unless-stopped
+    # POSTGRES_PASSWORD; only used if the data directory is empty (first start)
+    env_file: .env
+    environment:
+      POSTGRES_USER: nextcloud
+      POSTGRES_DB: nextcloud
+      TZ: Europe/Istanbul
+    volumes:
+      - /home/seaydin/appdata/nextcloud/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nextcloud", "-d", "nextcloud"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  nextcloud_redis:
+    image: redis:6.2.24-alpine
+    container_name: nextcloud_redis
+    restart: unless-stopped
+    volumes:
+      - /home/seaydin/appdata/nextcloud/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  nextcloud_app:
+    image: nextcloud:35.0.3-apache
+    container_name: nextcloud_app
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Istanbul
+      # Traefik and cloudflared run on Docker networks; trust their X-Forwarded-For
+      TRUSTED_PROXIES: "172.16.0.0/12"
+    volumes:
+      - /home/seaydin/appdata/nextcloud/html:/var/www/html
+      - /home/seaydin/appdata/nextcloud/data:/var/www/html/data
+    depends_on:
+      nextcloud_db:
+        condition: service_healthy
+      nextcloud_redis:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.nextcloud.rule=Host(`nextcloud.home.seaydin.com`)
+      - traefik.http.routers.nextcloud.entrypoints=websecure
+    networks:
+      - default
+      - edge
+
+  # Runs Nextcloud's background jobs (cleanup, notifications, reminders) every 5 minutes
+  nextcloud_cron:
+    image: nextcloud:35.0.3-apache
+    container_name: nextcloud_cron
+    restart: unless-stopped
+    entrypoint: /cron.sh
+    environment:
+      TZ: Europe/Istanbul
+    volumes:
+      - /home/seaydin/appdata/nextcloud/html:/var/www/html
+      - /home/seaydin/appdata/nextcloud/data:/var/www/html/data
+    depends_on:
+      nextcloud_db:
+        condition: service_healthy
+      nextcloud_redis:
+        condition: service_healthy
+
+networks:
+  edge:
+    external: true

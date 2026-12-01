@@ -15,6 +15,8 @@
         secrets: false
       - name: syncthing
         secrets: false
+      - name: nextcloud
+        secrets: true
 
   tasks:
     - name: Check if restic password file exists
