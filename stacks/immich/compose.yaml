@@ -1,0 +1,71 @@
+# Immich: photo and video library (Google Photos replacement).
+# Inside:  https://immich.home.seaydin.com (Traefik).
+# Outside: immich.seaydin.com via the Cloudflare tunnel (Immich mobile app).
+# Based on the official v3.4.2 docker-compose.yml.
+# Deployed by Ansible (ansible/site.yml). Secrets: secrets.sops.env -> .env (DB_PASSWORD)
+# Data: ~/appdata/immich/{library,postgres,model-cache}.
+# Container names are fixed: the backup script uses immich_postgres.
+name: immich
+
+services:
+  immich-server:
+    container_name: immich_server
+    image: ghcr.io/immich-app/immich-server:v3.4.2
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: postgres
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: redis
+    volumes:
+      # Old internal path, kept on purpose: the database stores asset paths as /usr/src/app/upload/...
+      - /home/seaydin/appdata/immich/library:/usr/src/app/upload
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      database:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.immich.rule=Host(`immich.home.seaydin.com`)
+      - traefik.http.routers.immich.entrypoints=websecure
+      - traefik.http.services.immich.loadbalancer.server.port=2283
+    networks:
+      - default
+      - edge
+
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+    restart: unless-stopped
+    volumes:
+      # Downloaded models; kept so they are not downloaded again on every recreate
+      - /home/seaydin/appdata/immich/model-cache:/cache
+
+  # Job queue only (Valkey: open-source Redis fork, chosen by Immich); nothing persistent
+  redis:
+    container_name: immich_redis
+    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    restart: unless-stopped
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+
+  database:
+    container_name: immich_postgres
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    restart: unless-stopped
+    environment:
+      # Read from .env in this folder (Compose variable substitution)
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - /home/seaydin/appdata/immich/postgres:/var/lib/postgresql/data
+    shm_size: 128mb
+
+networks:
+  edge:
+    external: true
