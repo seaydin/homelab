@@ -1,0 +1,17 @@
+# AdGuard Home: the home network's DNS server and ad blocker.
+# Host network: listens on 53 directly and sees each device's real IP.
+# Panel: http://192.168.10.10:3001 (LAN only; firewall input chain).
+# AdGuardHome.yaml is written by AdGuard itself (UI changes), so it stays in
+# ~/appdata/adguard/conf as data and is backed up by restic; not managed here.
+# Deployed by Ansible (ansible/site.yml).
+name: adguardhome
+
+services:
+  adguardhome:
+    image: adguard/adguardhome:v1.0.0
+    container_name: adguardhome
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /home/seaydin/appdata/adguard/work:/opt/adguardhome/work
+      - /home/seaydin/appdata/adguard/conf:/opt/adguardhome/conf

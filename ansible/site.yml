@@ -7,6 +7,8 @@
     repo_dir: "{{ playbook_dir | dirname }}"
     gitleaks_version: "8.30.1"
     stacks:
+      - name: adguardhome
+        secrets: false
       - name: traefik
         secrets: true
       - name: cloudflared
