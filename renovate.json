@@ -54,6 +54,12 @@
       "description": "Built on the server from its own repository",
       "matchDepNames": ["tryatirim-api"],
       "enabled": false
+    },
+	{
+      "description": "One stack per PR, with the stack name in the title",
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "additionalBranchPrefix": "{{parentDir}}-",
+      "commitMessageSuffix": "({{parentDir}})"
     }
   ]
 }
