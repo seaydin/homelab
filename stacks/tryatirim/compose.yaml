@@ -7,6 +7,9 @@ name: tryatirim
 
 services:
   tryatirim-backend:
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     build: /home/seaydin/projects/tryatirim-api
     image: tryatirim-api:local
     container_name: tryatirim-backend
