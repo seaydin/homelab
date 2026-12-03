@@ -1,0 +1,59 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "docker:pinDigests", "schedule:weekends"],
+  "timezone": "Europe/Istanbul",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Tool versions in the Ansible playbook, marked with a '# renovate:' comment",
+      "managerFilePatterns": ["/^ansible/site\\.yml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+_version: \"(?<currentValue>[^\"]+)\""
+      ],
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Wait 3 days before proposing a new version, to skip releases that get pulled",
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "New builds of the same tags (OS and library fixes) come as one weekly PR",
+      "matchUpdateTypes": ["pinDigest", "digest"],
+      "groupName": "docker image rebuilds"
+    },
+    {
+      "description": "Major updates only after approval in the Dependency Dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Nextcloud can only move one major version at a time",
+      "matchDepNames": ["nextcloud"],
+      "separateMultipleMajor": true
+    },
+    {
+      "description": "Immich server and machine learning must run the same version",
+      "matchDepNames": ["ghcr.io/immich-app/immich-server", "ghcr.io/immich-app/immich-machine-learning"],
+      "groupName": "immich"
+    },
+    {
+      "description": "Immich's database image follows Immich's own release notes, not Renovate",
+      "matchDepNames": ["ghcr.io/immich-app/postgres"],
+      "enabled": false
+    },
+    {
+      "description": "A PostgreSQL major upgrade needs a dump and restore, never a tag change",
+      "matchDepNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Built on the server from its own repository",
+      "matchDepNames": ["tryatirim-api"],
+      "enabled": false
+    }
+  ]
+}
