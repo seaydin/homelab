@@ -8,7 +8,7 @@ name: nextcloud
 
 services:
   nextcloud_db:
-    image: postgres:15.20-alpine
+    image: postgres:15.20-alpine@sha256:71280c83ff4f237f613c69f706729310e1ab65f70f6c06824bc53ba6b7480875
     container_name: nextcloud_db
     restart: unless-stopped
     # POSTGRES_PASSWORD; only used if the data directory is empty (first start)
@@ -27,7 +27,7 @@ services:
       start_period: 30s
 
   nextcloud_redis:
-    image: redis:6.2.24-alpine
+    image: redis:6.2.24-alpine@sha256:3f9c6e23ed6bea3b41d0ef709fc164c1a0b7c00d5a21a60e0e9c33ada5496881
     container_name: nextcloud_redis
     restart: unless-stopped
     volumes:
@@ -39,7 +39,7 @@ services:
       retries: 5
 
   nextcloud_app:
-    image: nextcloud:35.0.3-apache
+    image: nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
     container_name: nextcloud_app
     restart: unless-stopped
     environment:
@@ -64,7 +64,7 @@ services:
 
   # Runs Nextcloud's background jobs (cleanup, notifications, reminders) every 5 minutes
   nextcloud_cron:
-    image: nextcloud:35.0.3-apache
+    image: nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
     container_name: nextcloud_cron
     restart: unless-stopped
     entrypoint: /cron.sh
