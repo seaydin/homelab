@@ -3,8 +3,10 @@
   hosts: srv01
   become: true
   vars:
+    # renovate: datasource=github-releases depName=getsops/sops
     sops_version: "3.13.3"  # https://github.com/getsops/sops/releases
     repo_dir: "{{ playbook_dir | dirname }}"
+    # renovate: datasource=github-releases depName=gitleaks/gitleaks
     gitleaks_version: "8.30.1"
     stacks:
       - name: adguardhome
