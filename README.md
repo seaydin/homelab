@@ -21,13 +21,14 @@ Internal services live under `*.home.seaydin.com` and only resolve inside the ho
 
 ## Layout
 
-ansible/ playbook (site.yml) and the system config files it installs
-stacks/<name>/ one compose file per service, plus its encrypted secrets
-restic/ backup script, systemd service and timer
-notify/ Telegram notification for failed units
-.githooks/ pre-commit hook that runs gitleaks
-renovate.json Renovate config
-
+```
+ansible/        playbook (site.yml) and the system config files it installs
+stacks/<name>/  one compose file per service, plus its encrypted secrets
+restic/         backup script, systemd service and timer
+notify/         Telegram notification for failed units
+.githooks/      pre-commit hook that runs gitleaks
+renovate.json   Renovate config
+```
 
 App data isn't in the repo. It lives in `~/appdata/<service>/` on the server.
 
