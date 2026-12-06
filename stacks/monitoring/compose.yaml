@@ -34,7 +34,7 @@ services:
       - traefik.http.services.prometheus.loadbalancer.server.port=9090
 
   alertmanager:
-    image: prom/alertmanager:v0.32.0@sha256:58e117eabccebbff04e6643a3432d6315a2cc3a8c24ab5849bc628886bf08857
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
     container_name: alertmanager
     restart: unless-stopped
     command:
