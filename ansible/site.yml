@@ -418,6 +418,8 @@
         - { path: /home/seaydin/appdata/prometheus, owner: "65534", group: "65534" }
         - { path: /home/seaydin/appdata/grafana, owner: "472", group: "0" }
         - { path: /home/seaydin/appdata/alertmanager, owner: "65534", group: "65534" }
+        - { path: /home/seaydin/appdata/loki, owner: "10001", group: "10001" }
+        - { path: /home/seaydin/appdata/alloy, owner: "0", group: "0" }
       loop_control:
         label: "{{ item.path }}"
 
@@ -456,7 +458,7 @@
         label: "{{ item.name }}"
 
     - name: Reload the monitoring configs
-      ansible.builtin.command: docker kill --signal HUP prometheus alertmanager blackbox
+      ansible.builtin.command: docker kill --signal HUP prometheus alertmanager blackbox alloy
       changed_when: false
 
   handlers:
