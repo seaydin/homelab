@@ -2,6 +2,7 @@
 groups:
   - name: homelab
     rules:
+      # --- Containers and monitoring ---
       - alert: ContainerDown
         expr: last_over_time(container_last_seen{name!=""}[1h]) unless on (name) container_last_seen{name!=""}
         for: 2m
@@ -20,6 +21,16 @@ groups:
           summary: "Prometheus cannot read {{ $labels.job }} ({{ $labels.instance }})"
           action: "Check the monitoring containers: docker ps -a --filter label=com.docker.compose.project=monitoring"
 
+      - alert: MetricsScriptStale
+        expr: time() - node_textfile_mtime_seconds{file=~".*homelab\\.prom"} > 900
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "homelab-metrics has not written its file for 15 minutes"
+          action: "systemctl status homelab-metrics.timer homelab-metrics.service"
+
+      # --- Services, certificates, DNS (blackbox) ---
       - alert: EndpointDown
         expr: probe_success == 0
         for: 5m
@@ -38,6 +49,61 @@ groups:
           summary: "The certificate of {{ $labels.instance }} expires in {{ $value | humanize }} days"
           action: "Traefik renews at 30 days left: docker logs traefik --since 24h | grep -i acme (guide: Katman 2 R12)"
 
+      # --- Backups ---
+      - alert: BackupTooOld
+        expr: time() - homelab_backup_last_success_timestamp_seconds > 30 * 3600
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The last successful backup was {{ $value | humanizeDuration }} ago"
+          action: "systemctl status homelab-backup.service and journalctl -u homelab-backup.service -n 50 (guide: Katman 0 R16)"
+
+      - alert: BackupNeverRecorded
+        expr: absent(homelab_backup_last_success_timestamp_seconds)
+        for: 36h
+        labels:
+          severity: critical
+        annotations:
+          summary: "No successful backup has been recorded for 36 hours"
+          action: "systemctl status homelab-backup.service; is the drop-in there? systemctl cat homelab-backup.service"
+
+      - alert: BackupDiskMissing
+        expr: homelab_backup_disk_present == 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The backup disk is not connected"
+          action: "lsblk -f and lsusb. Power-cycle the USB enclosure, black port (guide: Katman 4 R15)"
+
+      - alert: BackupDiskAlmostFull
+        expr: homelab_backup_disk_used_percent > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The backup disk is {{ $value }}% full"
+          action: "Check restic snapshots and the retention (forget) settings (guide: Katman 0)"
+
+      # --- Disks and host ---
+      - alert: UsbDisconnect
+        expr: delta(homelab_usb_disconnects_since_boot[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "A USB device disconnected"
+          action: "sudo journalctl -k -b | grep -i 'usb disconnect'. Is the backup disk still there? lsblk -f"
+
+      - alert: SmartUnhealthy
+        expr: homelab_smart_healthy == 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SMART reports the {{ $labels.disk }} disk as not healthy"
+          action: "Check the backups first. Then sudo smartctl -a /dev/sda (backup disk: sudo smartctl -a -d sat /dev/sdb)"
+
       - alert: DiskAlmostFull
         expr: (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 > 85
         for: 10m
@@ -55,3 +121,12 @@ groups:
         annotations:
           summary: "Only {{ $value | humanize }}% of RAM is available"
           action: "docker stats --no-stream to find the container using it"
+
+      - alert: RebootRequired
+        expr: homelab_reboot_required == 1
+        for: 24h
+        labels:
+          severity: info
+        annotations:
+          summary: "A newer kernel is installed; reboot when convenient"
+          action: "guide: Katman 1 R11, then check everything with Katman 4 R16"

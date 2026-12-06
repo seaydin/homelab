@@ -1,0 +1,11 @@
+# Runs homelab-metrics.service every 5 minutes.
+# Install: Ansible copies this file to /etc/systemd/system/
+[Unit]
+Description=Run homelab-metrics every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

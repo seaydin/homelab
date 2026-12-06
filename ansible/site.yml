@@ -342,6 +342,58 @@
         state: started
         enabled: true
 
+    - name: Create the node_exporter textfile directory
+      ansible.builtin.file:
+        path: /var/lib/node_exporter/textfile
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the homelab metrics script
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/metrics/homelab-metrics.sh"
+        dest: /usr/local/sbin/homelab-metrics
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the homelab metrics service and timer
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/metrics/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - homelab-metrics.service
+        - homelab-metrics.timer
+      notify: Reload systemd
+
+    - name: Create the backup service drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/homelab-backup.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Record successful backups as a metric
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/metrics/homelab-backup-metrics.conf"
+        dest: /etc/systemd/system/homelab-backup.service.d/metrics.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload systemd
+
+    - name: Enable the homelab metrics timer
+      ansible.builtin.systemd_service:
+        name: homelab-metrics.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+
     - name: Create the shared edge network
       community.docker.docker_network:
         name: edge
