@@ -25,6 +25,8 @@
         secrets: true
       - name: tryatirim
         secrets: true
+      - name: monitoring
+        secrets: true
 
   tasks:
     - name: Check if restic password file exists
@@ -352,6 +354,19 @@
         mode: "0700"
         owner: root
         group: root
+
+    - name: Create the monitoring data directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
+        mode: "0750"
+      loop:
+        - { path: /home/seaydin/appdata/prometheus, owner: "65534", group: "65534" }
+        - { path: /home/seaydin/appdata/grafana, owner: "472", group: "0" }
+      loop_control:
+        label: "{{ item.path }}"
 
     - name: Write the decrypted stack secrets
       ansible.builtin.copy:
