@@ -460,6 +460,7 @@
     - name: Reload the monitoring configs
       ansible.builtin.command: docker kill --signal HUP prometheus alertmanager blackbox alloy
       changed_when: false
+      failed_when: false
 
   handlers:
     - name: Reload systemd
