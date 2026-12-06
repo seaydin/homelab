@@ -457,8 +457,16 @@
       loop_control:
         label: "{{ item.name }}"
 
+    # Send SIGHUP from inside each container. 'docker kill --signal' would mark
+    # the container as manually stopped, and restart: unless-stopped would then
+    # not start it again after a reboot.
     - name: Reload the monitoring configs
-      ansible.builtin.command: docker kill --signal HUP prometheus alertmanager blackbox alloy
+      ansible.builtin.command: docker exec {{ item }} sh -c 'kill -HUP 1'
+      loop:
+        - prometheus
+        - alertmanager
+        - blackbox
+        - alloy
       changed_when: false
       failed_when: false
 
