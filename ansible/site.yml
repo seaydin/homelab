@@ -403,8 +403,8 @@
       loop_control:
         label: "{{ item.name }}"
 
-    - name: Reload the Prometheus and Alertmanager configs
-      ansible.builtin.command: docker kill --signal HUP prometheus alertmanager
+    - name: Reload the monitoring configs
+      ansible.builtin.command: docker kill --signal HUP prometheus alertmanager blackbox
       changed_when: false
 
   handlers:

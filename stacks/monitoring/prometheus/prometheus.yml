@@ -31,3 +31,46 @@ scrape_configs:
       - targets: ["cadvisor:8080"]
         labels:
           instance: srv01
+
+  # Blackbox: Prometheus asks blackbox to probe each target and reads the result.
+  - job_name: blackbox
+    metrics_path: /probe
+    scrape_interval: 60s
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - https://nextcloud.home.seaydin.com/status.php
+          - https://immich.home.seaydin.com/api/server/ping
+          - https://freshrss.home.seaydin.com/
+          - https://syncthing.home.seaydin.com/rest/noauth/health
+          - https://tryatirim.home.seaydin.com/
+          - https://grafana.home.seaydin.com/api/health
+          - http://192.168.10.10:3001/
+        labels:
+          scope: internal
+      - targets:
+          - https://nextcloud.seaydin.com/status.php
+          - https://immich.seaydin.com/api/server/ping
+          - https://rss.seaydin.com/
+          - https://api.tryatirim.app/
+          - https://tryatirim.app/privacy
+        labels:
+          scope: external
+      - targets: ["192.168.10.10:53"]
+        labels:
+          scope: internal
+          __param_module: dns_internal
+      - targets: ["192.168.10.10:53"]
+        labels:
+          scope: internal
+          __param_module: dns_external
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - source_labels: [__param_module]
+        target_label: module
+      - target_label: __address__
+        replacement: blackbox:9115

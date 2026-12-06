@@ -1,0 +1,29 @@
+# How blackbox probes a target. Prometheus picks a module per target.
+modules:
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      follow_redirects: true
+
+  dns_internal:
+    prober: dns
+    timeout: 5s
+    dns:
+      query_name: nextcloud.home.seaydin.com
+      query_type: A
+      preferred_ip_protocol: ip4
+      validate_answer_rrs:
+        fail_if_not_matches_regexp:
+          - ".*192\\.168\\.10\\.10"
+
+  dns_external:
+    prober: dns
+    timeout: 5s
+    dns:
+      query_name: cloudflare.com
+      query_type: A
+      preferred_ip_protocol: ip4
+      valid_rcodes:
+        - NOERROR
