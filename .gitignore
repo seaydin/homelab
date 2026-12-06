@@ -5,3 +5,6 @@
 *.pem
 secrets/
 !*.sops.env
+
+# Rendered by Ansible, contains the Telegram bot token
+stacks/monitoring/alertmanager/alertmanager.yml

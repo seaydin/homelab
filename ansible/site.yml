@@ -365,6 +365,7 @@
       loop:
         - { path: /home/seaydin/appdata/prometheus, owner: "65534", group: "65534" }
         - { path: /home/seaydin/appdata/grafana, owner: "472", group: "0" }
+        - { path: /home/seaydin/appdata/alertmanager, owner: "65534", group: "65534" }
       loop_control:
         label: "{{ item.path }}"
 
@@ -381,6 +382,18 @@
       no_log: true
       diff: false
 
+    - name: Write the Alertmanager config
+      ansible.builtin.template:
+        src: "{{ repo_dir }}/stacks/monitoring/alertmanager/alertmanager.yml.j2"
+        dest: "{{ repo_dir }}/stacks/monitoring/alertmanager/alertmanager.yml"
+        owner: seaydin
+        group: "65534"
+        mode: "0640"
+      vars:
+        telegram: "{{ lookup('community.sops.sops', repo_dir ~ '/stacks/monitoring/alertmanager.sops.env', input_type='dotenv', output_type='json') | from_json }}"
+      no_log: true
+      diff: false
+
     - name: Start the stacks
       community.docker.docker_compose_v2:
         project_src: "{{ repo_dir }}/stacks/{{ item.name }}"
@@ -389,6 +402,11 @@
       loop: "{{ stacks }}"
       loop_control:
         label: "{{ item.name }}"
+
+    - name: Reload the Prometheus and Alertmanager configs
+      ansible.builtin.command: docker kill --signal HUP prometheus alertmanager
+      changed_when: false
+
   handlers:
     - name: Reload systemd
       ansible.builtin.systemd_service:

@@ -1,12 +1,24 @@
-# What Prometheus scrapes, and how often.
+# What Prometheus scrapes, which rules it checks, and where it sends alerts.
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
 
 scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
 
   - job_name: node
     static_configs:

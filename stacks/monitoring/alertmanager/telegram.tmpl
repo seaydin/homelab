@@ -1,0 +1,6 @@
+{{/* Telegram message: one block per alert, with the action line while it is firing. */}}
+{{ define "telegram.homelab" }}{{ range .Alerts }}{{ if eq .Status "firing" }}🔴 <b>{{ .Labels.alertname }}</b>{{ else }}✅ <b>{{ .Labels.alertname }}</b> resolved{{ end }}
+{{ .Annotations.summary }}{{ if and (eq .Status "firing") .Annotations.action }}
+<i>Action:</i> {{ .Annotations.action }}{{ end }}
+
+{{ end }}{{ end }}
