@@ -55,6 +55,11 @@
       "matchDepNames": ["tryatirim-api"],
       "enabled": false
     },
+    {
+      "description": "Keep Prometheus on the 3.13 LTS line (supported until July 2027)",
+      "matchDepNames": ["prom/prometheus"],
+      "allowedVersions": "/^v3\\.13\\./"
+    },
 	{
       "description": "One stack per PR, with the stack name in the title",
       "matchUpdateTypes": ["major", "minor", "patch"],
