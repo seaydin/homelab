@@ -1,0 +1,11 @@
+# Grafana reads this at startup: load every dashboard JSON in /etc/grafana/dashboards
+# into the "Homelab" folder. The files in git are the source; UI edits are not saved.
+apiVersion: 1
+providers:
+  - name: homelab
+    folder: Homelab
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards
