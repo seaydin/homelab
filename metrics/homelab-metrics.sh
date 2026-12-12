@@ -92,7 +92,6 @@ root_smart=$(smart_healthy "$root_disk")
   echo "# TYPE homelab_smart_healthy gauge"
   echo "homelab_smart_healthy{disk=\"root\"} $root_smart"
   if [ -n "$backup_disk" ]; then
-    # The USB enclosure's bridge chip needs -d sat for SMART.
-    echo "homelab_smart_healthy{disk=\"backup\"} $(smart_healthy "$backup_disk" -d sat)"
+    echo "homelab_smart_healthy{disk=\"backup\"} $(smart_healthy "$backup_disk")"
   fi
 } | write_prom homelab.prom

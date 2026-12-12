@@ -102,7 +102,7 @@ groups:
           severity: critical
         annotations:
           summary: "SMART reports the {{ $labels.disk }} disk as not healthy"
-          action: "Check the backups first. Then sudo smartctl -a /dev/sda (backup disk: sudo smartctl -a -d sat /dev/sdb)"
+          action: "Check the backups first. Then sudo smartctl -a /dev/sda (backup disk: sudo smartctl -a /dev/sdb)"
 
       - alert: DiskAlmostFull
         expr: (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 > 85

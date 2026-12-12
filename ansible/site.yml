@@ -250,13 +250,10 @@
         state: started
         enabled: true
 
-    - name: Install usb storage configuration
-      ansible.builtin.copy:
-        src: usb-storage-quirks.conf
-        dest: /etc/modprobe.d/usb-storage-quirks.conf
-        mode: "0644"
-        owner: root
-        group: root
+    - name: Remove the old USB storage quirk (the backup disk is on SATA now)
+      ansible.builtin.file:
+        path: /etc/modprobe.d/usb-storage-quirks.conf
+        state: absent
       notify: Update initramfs
 
     - name: Add the backup disk to fstab (mounted on demand)
