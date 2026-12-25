@@ -8,7 +8,7 @@ name: adguardhome
 
 services:
   adguardhome:
-    image: adguard/adguardhome:v1.0.0@sha256:f00a586f0d1caa74f149340bfb225014960310488ffa838406b89256900a96c2
+    image: adguard/adguardhome:v1.0.3@sha256:3b4649c9b1488ba0f4aca57c9a054bf70af1d712d34accd061c7d6fb7e450eb5
     container_name: adguardhome
     restart: unless-stopped
     network_mode: host
